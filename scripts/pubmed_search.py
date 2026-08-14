@@ -7,6 +7,7 @@ Compliance with NCBI E-utilities usage policy:
 - Optional --api_key raises the default rate limit from 3 to 10 requests/second.
 - Batches efetch requests and sleeps between calls.
 - The generated Markdown includes the required NCBI courtesy/disclaimer notice.
+- Appends a keyword-based classification summary section (disable with --no-classify).
 """
 
 import argparse
@@ -19,6 +20,18 @@ import xml.etree.ElementTree as ET
 
 BASE = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 USER_AGENT = "qwenwork-pubmed-search/1.0"
+
+CATEGORY_RULES = [
+    ("综述/Review", ["review", "systematic review", "meta-analysis", "meta analysis", "overview", "perspective", "mini-review", "minireview"]),
+    ("植物来源/Plant", ["plant", "herbal", "botanical", "phytochemical", "ginseng", "astragalus", "polygonatum", "moringa", "radix"]),
+    ("真菌来源/Fungal", ["fung", "mushroom", "cordyceps", "morel", "pleurotus", "ganoderma", "phellinus", "sanghuang", "mycelia", "grifola"]),
+    ("海藻/海洋来源/Algal", ["alga", "seaweed", "marine", "fucoidan", "ulvan", "microalga", "spirulina", "laminaria", "sargassum"]),
+    ("壳聚糖类/Chitosan", ["chitosan", "chitin"]),
+    ("寡糖/低聚糖/Oligosaccharide", ["oligosaccharide", "stachyose", "fructo-oligosaccharide", "galacto-oligosaccharide", "xylo-oligosaccharide", "fructooligosaccharide", "galactooligosaccharide"]),
+    ("肠道菌群互作/Gut microbiota", ["gut microbiota", "microbiome", "probiotic", "prebiotic", "short-chain fatty acid", "scfa"]),
+    ("临床研究/Clinical", ["clinical trial", "randomized", "placebo", "cohort", "patients"]),
+]
+DEFAULT_CATEGORY = "其他/Other"
 
 
 def build_common_params(tool, email, api_key=None):
@@ -140,7 +153,50 @@ def parse_xml(xml_text):
     return records
 
 
-def render_markdown(records, query, count, mindate, maxdate, sort, retmax):
+def classify_record(rec):
+    text = "{} {}".format(rec.get("title", ""), rec.get("abstract", "")).lower()
+    for category, keywords in CATEGORY_RULES:
+        for kw in keywords:
+            if kw in text:
+                return category
+    return DEFAULT_CATEGORY
+
+
+def classify_records(records):
+    from collections import Counter
+    counts = Counter()
+    groups = {}
+    order = []
+    for i, rec in enumerate(records, 1):
+        cat = classify_record(rec)
+        if cat not in groups:
+            groups[cat] = []
+            order.append(cat)
+        counts[cat] += 1
+        groups[cat].append((i, rec))
+    return counts, groups, order
+
+
+def render_classification_section(records):
+    counts, groups, order = classify_records(records)
+    lines = ["## 分类总结（初筛，供人工复核）\n"]
+    lines.append("> 以下为脚本按关键词自动粗分，请结合摘要复核并修正。")
+    lines.append("")
+    lines.append("| 分类 | 篇数 | 文献编号 |")
+    lines.append("|------|------|----------|")
+    for cat in order:
+        nums = [str(i) for i, _ in groups[cat]]
+        lines.append("| {} | {} | {} |".format(cat, counts[cat], ", ".join(nums)))
+    lines.append("")
+    for cat in order:
+        lines.append("### {}\n".format(cat))
+        for i, rec in groups[cat]:
+            lines.append("- **{}.** {}（{}，PMID {}，DOI {}）".format(i, rec["title"], rec["year"], rec["pmid"], rec["doi"]))
+        lines.append("")
+    return "\n".join(lines)
+
+
+def render_markdown(records, query, count, mindate, maxdate, sort, retmax, classify=True):
     lines = []
     lines.append("# PubMed 文献检索结果\n")
     lines.append("> 检索式：`{}`  ".format(query))
@@ -159,6 +215,9 @@ def render_markdown(records, query, count, mindate, maxdate, sort, retmax):
         lines.append("**Abstract**: {}\n".format(r["abstract"]))
         lines.append("---\n")
 
+    if classify:
+        lines.append(render_classification_section(records))
+
     lines.append("_Courtesy of the U.S. National Library of Medicine._  ")
     lines.append("_本文件数据来自 PubMed，仅供研究参考，不构成医疗建议。摘要版权可能归属相应出版商。_\n")
     return "\n".join(lines)
@@ -175,6 +234,8 @@ def main():
     parser.add_argument("--email", required=True, help="Registered developer email.")
     parser.add_argument("--api_key", default=None, help="Optional NCBI API key.")
     parser.add_argument("--outfile", required=True, help="Output Markdown path.")
+    parser.add_argument("--no-classify", action="store_true", help="Disable the classification summary section.")
+    parser.add_argument("--json-out", default=None, help="Optional path to also write records as JSON.")
     parser.add_argument("--sleep", type=float, default=0.34, help="Seconds between requests (default 0.34, ~3 req/s).")
     args = parser.parse_args()
 
@@ -203,9 +264,12 @@ def main():
         records.extend(parse_xml(xml_text))
         print("Fetched {}/{}".format(len(records), len(idlist)), file=sys.stderr)
 
-    md = render_markdown(records, args.query, count, args.mindate, args.maxdate, args.sort, args.retmax)
+    md = render_markdown(records, args.query, count, args.mindate, args.maxdate, args.sort, args.retmax, classify=not args.no_classify)
     with open(args.outfile, "w", encoding="utf-8") as f:
         f.write(md)
+    if args.json_out:
+        with open(args.json_out, "w", encoding="utf-8") as f:
+            json.dump(records, f, ensure_ascii=False, indent=2)
     print("Wrote {} records to {}".format(len(records), args.outfile), file=sys.stderr)
 
 

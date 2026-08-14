@@ -41,3 +41,19 @@ examples:
       en: |-
         Batch fetch citations and abstracts for these PMIDs and generate a Markdown file:
         PMID list: {{PMID list, e.g. 12345678, 23456789, ...}}
+  - id: classify-results
+    title:
+      zh: 检索并分类总结
+      en: Search and classify results
+    description:
+      zh: 检索 PubMed 并按研究对象/来源对结果分类总结
+      en: Search PubMed and classify/summarize results by research object/source
+    prompt:
+      zh: |-
+        请帮我检索 PubMed 上关于「{{研究主题}}」的文献，并先按关键词粗分、再结合摘要复核，生成带分类总结和统计表的 Markdown 文件。
+        时间范围：{{可选，如 2021–2026}}
+        结果数量：{{如 50 篇}}
+      en: |-
+        Search PubMed for "{{research topic}}", then classify the results (keyword pre-classification followed by abstract review) and generate a Markdown file with a classification summary and statistics table.
+        Date range: {{optional, e.g. 2021-2026}}
+        Number of results: {{e.g. 50}}

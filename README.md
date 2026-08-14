@@ -1,8 +1,8 @@
 # pubmed-literature-search
 
-A portable skill that searches PubMed via NCBI E-utilities (esearch + efetch) and generates a Markdown file with titles, authors, journals, years, PMIDs, DOIs, and abstracts. Supports keyword queries, date ranges, relevance sorting, and batch abstract retrieval.
+A portable skill that searches PubMed via NCBI E-utilities (esearch + efetch) and generates a Markdown file with titles, authors, journals, years, PMIDs, DOIs, and abstracts. Supports keyword queries, date ranges, relevance sorting, batch abstract retrieval, and a keyword-based classification summary section.
 
-一个可移植的技能：通过 NCBI E-utilities（esearch + efetch）检索 PubMed 文献，生成带题录（标题/作者/期刊/年份/PMID/DOI）与摘要的 Markdown 文件，支持关键词、时间范围、相关度排序和批量取摘要。
+一个可移植的技能：通过 NCBI E-utilities（esearch + efetch）检索 PubMed 文献，生成带题录（标题/作者/期刊/年份/PMID/DOI）与摘要的 Markdown 文件，支持关键词、时间范围、相关度排序、批量取摘要，以及关键词粗分类总结。
 
 ## Structure
 
@@ -31,6 +31,12 @@ python scripts/pubmed_search.py \
 ```
 
 Run `python scripts/pubmed_search.py --help` for all options.
+
+## Classification
+
+By default the script appends a "分类总结" section with a keyword-based coarse classification (review/plant/fungal/algal/chitosan/oligosaccharide/gut microbiota/clinical/other) plus a summary table. Disable with `--no-classify`. Optionally dump structured records with `--json-out records.json`.
+
+The coarse classification should be reviewed and refined by the agent or reader against the abstracts; the skill instructs agents to do so.
 
 ## Compliance
 
