@@ -1,0 +1,43 @@
+examples:
+  - id: search-by-topic
+    title:
+      zh: 按主题检索 PubMed 文献
+      en: Search PubMed by topic
+    description:
+      zh: 按关键词检索 PubMed 并导出题录与摘要
+      en: Search PubMed by keywords and export citations with abstracts
+    prompt:
+      zh: |-
+        请帮我检索 PubMed 上关于「{{研究主题}}」的文献，并生成带题录和摘要的 Markdown 文件。
+        时间范围：{{可选，如 2021–2026}}
+        结果数量：{{如 50 篇}}
+      en: |-
+        Search PubMed for literature on "{{research topic}}" and generate a Markdown file with citations and abstracts.
+        Date range: {{optional, e.g. 2021-2026}}
+        Number of results: {{e.g. 50}}
+  - id: search-by-date-range
+    title:
+      zh: 限定时间范围检索
+      en: Search with a date range
+    description:
+      zh: 检索指定年份范围内的 PubMed 文献
+      en: Search PubMed literature within a specified year range
+    prompt:
+      zh: |-
+        检索 PubMed 上 {{开始年份}}–{{结束年份}} 年间关于「{{主题}}」的文献，按相关度排序，导出前 {{N}} 篇的题录和摘要。
+      en: |-
+        Search PubMed for "{{topic}}" published between {{start year}} and {{end year}}, sort by relevance, and export the top {{N}} citations with abstracts.
+  - id: batch-abstract-export
+    title:
+      zh: 批量获取摘要并导出
+      en: Batch fetch abstracts and export
+    description:
+      zh: 给定 PMID 或检索式，批量取摘要并生成题录文件
+      en: Given PMIDs or a query, batch fetch abstracts and generate a citation file
+    prompt:
+      zh: |-
+        帮我批量获取这些 PMID 的题录和摘要，生成 Markdown 文件：
+        PMID 列表：{{PMID 列表，如 12345678, 23456789, ...}}
+      en: |-
+        Batch fetch citations and abstracts for these PMIDs and generate a Markdown file:
+        PMID list: {{PMID list, e.g. 12345678, 23456789, ...}}
